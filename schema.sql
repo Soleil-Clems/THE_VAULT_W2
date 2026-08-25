@@ -1,8 +1,8 @@
-PRAGMA foreign_keys = ON
+PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS authors (
     author_id INTEGER PRIMARY KEY,
-    name TEXT,
+    name TEXT UNIQUE,
     birth_year INTEGER,
     death_year INTEGER
 );
@@ -10,10 +10,10 @@ CREATE TABLE IF NOT EXISTS authors (
 CREATE TABLE IF NOT EXISTS books (
     book_id INTEGER PRIMARY KEY,
     author_id INTEGER NOT NULL,
-    FOREIGN KEY (author_id) REFERENCES authors(author_id),
     title TEXT,
     language TEXT,
-    download_count INTEGER
+    download_count INTEGER,
+    FOREIGN KEY (author_id) REFERENCES authors(author_id)
 );
 
 CREATE TABLE IF NOT EXISTS subjects (
@@ -37,9 +37,9 @@ CREATE TABLE IF NOT EXISTS book_subjects (
 CREATE TABLE IF NOT EXISTS reviews (
     review_id INTEGER PRIMARY KEY,
     book_id INTEGER NOT NULL,
-    FOREIGN KEY (book_id) REFERENCES books(book_id),
     rating INTEGER CHECK (rating BETWEEN 1 AND 5),
     date_added TEXT,
     reviewer TEXT,
-    recommend INTEGER 
+    recommend INTEGER,
+    FOREIGN KEY (book_id) REFERENCES books(book_id)
 );

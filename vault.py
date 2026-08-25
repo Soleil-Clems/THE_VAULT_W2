@@ -1,11 +1,141 @@
 import sys
 import logging
+import db
+import yaml
+import json
+import sqlite3
+
+with open("config.yaml") as f:
+    config = yaml.safe_load(f)
+
+def v_prolific_authors():
+  with sqlite3.connect(config["db_path"]) as connection:
+          db.create_schema(connection)
+          cursor = connection.cursor()
+
+  sql =''' 
+    CREATE VIEW IF NOT EXISTS profilific_authors AS
+    SELECT authors.author_id, authors.name, COUNT(*) AS total_books 
+    FROM authors
+    LEFT JOIN books ON authors.author_id = books.author_id
+    GROUP BY authors.author_id, authors.name 
+    ORDER BY total_books DESC;
+  '''
+  cursor.execute(sql)
+
+  cursor.execute("SELECT * FROM profilific_authors;")
+  row = cursor.fetchall()
+  return row
+
+def v_book_full():
+  sql = '''
+  SELECT books.book_id, books.title, authors.author_id, authors.name, AVG(rating) AS avg_rating, GROUP_CONCAT(subjects.subject_name,", " ) AS subjects 
+  FROM books LEFT JOIN authors ON books.author_id = authors.author_id
+  LEFT JOIN reviews ON books.book_id= reviews.book_id 
+  LEFT JOIN book_subjects ON books.book_id = book_subjects.book_id 
+  LEFT JOIN subjects ON book_subjects.subject_id = subjects.subject_id 
+  GROUP BY books.book_id, books.title;
+  '''
+  
+  print()
+
+def v_subject_popularity():
+  print
+
+def get_or_create_id(cursor, table, id_column, unique_column, value):
+    sql = f"SELECT {id_column} FROM {table} WHERE {unique_column} = ?"
+    cursor.execute(sql, (value,))
+
+    row = cursor.fetchone()
+
+    if row is not None:
+        return row[0]
+
+    sql = f"INSERT INTO {table} ({unique_column}) VALUES (?)"
+    cursor.execute(sql, (value,))
+
+    return cursor.lastrowid
+
 
 def build():
-  print("build")
+    with sqlite3.connect(config["db_path"]) as connection:
+        db.create_schema(connection)
+        cursor = connection.cursor()
+
+        with open(config["clean_json_path"], "r") as f:
+            clean_json = json.load(f)
+
+        for data in clean_json:
+            if not data["author"]:
+              continue
+
+            author_name = data["author"].replace(",", "")
+            
+            
+
+            author_id = get_or_create_id(
+                cursor,
+                "authors",
+                "author_id",
+                "name",
+                author_name
+            )
+
+            sql_books = """
+                INSERT OR REPLACE INTO books
+                (book_id, author_id, title, language, download_count)
+                VALUES (?, ?, ?, ?, ?)
+            """
+
+            cursor.execute(sql_books, (
+                data["book_id"],
+                author_id,
+                data["title"],
+                data["language"],
+                data["download_count"]
+            ))
+
+
+            sql_reviews = """
+                INSERT OR REPLACE INTO reviews
+                (book_id, rating, date_added, reviewer, recommend)
+                VALUES (?, ?, ?, ?, ?)
+            """
+
+            cursor.execute(sql_reviews, (
+                data["book_id"],
+                data["my_rating"],
+                data["date_added"],
+                data["reviewer"],
+                data["recommend"]
+            ))
+
+            # Subjects
+            for subject in data["subjects"]:
+                subject_id = get_or_create_id(
+                    cursor,
+                    "subjects",
+                    "subject_id",
+                    "subject_name",
+                    subject
+                )
+
+                cursor.execute(
+                    """
+                    INSERT OR IGNORE INTO book_subjects
+                    (book_id, subject_id)
+                    VALUES (?, ?)
+                    """,
+                    (data["book_id"], subject_id)
+                )
+
+        connection.commit()
+
+    print("build", len(clean_json))
+
 
 def query():
-  print("query")
+  v_prolific_authors()
 
 def explain():
   print("explain")
@@ -14,19 +144,45 @@ def stats():
   print("stats")
 
 
-def options(option):
-  match option:
-    case "build":
-      build()
-    case "query":
-      query()
-    case "explain":
-      explain()
-    case "stats":
-      stats()
+
+def options(option1, option2="", option3=""):
+
+    match option1:
+      case "build":
+        build()
+      case "query":
+        if not option2 == "--view":
+          raise ValueError("The option", option2, "does not exist with", option1)
+          
+        match option3:
+          case "v_prolific_authors":
+            v_prolific_authors()
+          case "v_book_full":
+            v_book_full()
+          case "v_subject_popularity":
+            v_subject_popularity()
+          case _:
+              raise ValueError("The option", option3, "does not exist")
+        return option3
+      case "explain":
+        if not option2 == "--sql":
+          raise ValueError("The option", option2, "does not exist with", option1)
+
+
+        return option3
+      case "stats":
+        stats()
+      case _:
+        logging.error("Option not found")
+
 
 try:
   command = sys.argv[1]
-  options(command)
+  command2 = sys.argv[2] or ""
+  command3 = sys.argv[3] or ""
+  
+  options(command, command2, command3)
 except  IndexError:
   logging.error("Command not found")
+except ValueError as error:
+  print('Caught this error: ', " ".join(error.args))
