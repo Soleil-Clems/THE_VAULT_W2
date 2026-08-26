@@ -177,8 +177,16 @@ def query(option3=""):
       raise ValueError("The option", option3, "does not exist")
   
 
-def explain():
-  print("explain")
+def explain(option3):
+  cursor = load_db()
+  sql = f"""
+    EXPLAIN QUERY PLAN {option3}
+  """
+  cursor.execute(sql)
+  row = cursor.fetchall()
+  return row
+
+
 
 def stats():
   print("stats")
@@ -200,7 +208,7 @@ def options(option1, option2="", option3=""):
           raise ValueError("The option", option2, "does not exist with", option1)
 
 
-        return option3
+        return print(explain(option3))
       case "stats":
         stats()
       case _:
