@@ -20,7 +20,7 @@ def v_profilitic_authors():
   connection = db[1]
 
   sql =''' 
-    CREATE VIEW IF NOT EXISTS v_profilific_authors AS
+    CREATE VIEW IF NOT EXISTS v_profilitic_authors AS
     SELECT authors.author_id, authors.name, COUNT(*) AS total_books 
     FROM authors
     LEFT JOIN books ON authors.author_id = books.author_id
@@ -29,7 +29,7 @@ def v_profilitic_authors():
   '''
   cursor.execute(sql)
 
-  cursor.execute("SELECT * FROM v_profilific_authors;")
+  cursor.execute("SELECT * FROM v_profilitic_authors;")
   row = cursor.fetchall()
   connection.close()
   return row
@@ -207,6 +207,7 @@ def stats():
   sql_books = "SELECT count(*) FROM books"
   sql_reviews = "SELECT count(*) FROM reviews "
   sql_subjects = "SELECT count(*) FROM subjects"
+  sql_book_subjects = "SELECT count(*) FROM book_subjects"
 
   cursor.execute(sql_authors)
   stat_authors = cursor.fetchone()[0]
@@ -216,12 +217,15 @@ def stats():
   stat_reviews = cursor.fetchone()[0]
   cursor.execute(sql_subjects)
   stat_subjects = cursor.fetchone()[0]
+  cursor.execute(sql_book_subjects)
+  stat_book_subjects = cursor.fetchone()[0]
 
   stat = f"""
   authors: {stat_authors},
   books: {stat_books},
   reviews: {stat_reviews},
-  subjects: {stat_subjects}
+  subjects: {stat_subjects},
+  book_subjects: {stat_book_subjects}
   """
   connection.close()
   return stat
