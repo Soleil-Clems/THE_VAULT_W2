@@ -247,7 +247,7 @@ def options(option1, option2="", option3=""):
 try:
   command = sys.argv[1]
   command2 =  sys.argv[2] if len(sys.argv) > 2 else ""
-  command3 =  sys.argv[3] if len(sys.argv) > 2 else ""
+  command3 =  sys.argv[3] if len(sys.argv) > 3 else ""
   
   options(command, command2, command3)
 except  IndexError:
