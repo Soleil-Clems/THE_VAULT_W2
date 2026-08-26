@@ -14,13 +14,13 @@ def load_db():
     cursor = connection.cursor()
   return cursor, connection
 
-def v_profilitic_authors():
+def v_prolific_authors():
   db = load_db()
   cursor = db[0]
   connection = db[1]
 
   sql =''' 
-    CREATE VIEW IF NOT EXISTS v_profilitic_authors AS
+    CREATE VIEW IF NOT EXISTS v_prolific_authors AS
     SELECT authors.author_id, authors.name, COUNT(*) AS total_books 
     FROM authors
     LEFT JOIN books ON authors.author_id = books.author_id
@@ -29,7 +29,7 @@ def v_profilitic_authors():
   '''
   cursor.execute(sql)
 
-  cursor.execute("SELECT * FROM v_profilitic_authors;")
+  cursor.execute("SELECT * FROM v_prolific_authors;")
   row = cursor.fetchall()
   connection.close()
   return row
@@ -175,8 +175,8 @@ def build():
 def query(option3=""):
         
   match option3:
-    case "v_profilitic_authors":
-      return v_profilitic_authors()
+    case "v_prolific_authors":
+      return v_prolific_authors()
     case "v_book_full":
       return v_book_full()
     case "v_subject_popularity":
