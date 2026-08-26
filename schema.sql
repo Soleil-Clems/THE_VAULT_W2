@@ -43,3 +43,6 @@ CREATE TABLE IF NOT EXISTS reviews (
     recommend INTEGER,
     FOREIGN KEY (book_id) REFERENCES books(book_id)
 );
+
+CREATE INDEX IF NOT EXISTS idx_books_author_id ON books(author_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_book_id ON reviews(book_id);
