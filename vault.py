@@ -12,10 +12,12 @@ def load_db():
   with sqlite3.connect(config["db_path"]) as connection:
     db.create_schema(connection)
     cursor = connection.cursor()
-  return cursor
+  return cursor, connection
 
 def v_prolific_authors():
-  cursor =load_db()
+  db = load_db()
+  cursor = db[0]
+  connection = db[1]
 
   sql =''' 
     CREATE VIEW IF NOT EXISTS v_profilific_authors AS
@@ -29,11 +31,14 @@ def v_prolific_authors():
 
   cursor.execute("SELECT * FROM v_profilific_authors;")
   row = cursor.fetchall()
+  connection.close()
   return row
 
 
 def v_book_full():
-  cursor =load_db()
+  db = load_db()
+  cursor = db[0]
+  connection = db[1]
   
   sql = '''
   CREATE VIEW IF NOT EXISTS v_book_full AS
@@ -49,7 +54,7 @@ def v_book_full():
   sql = "SELECT * FROM v_book_full;"
   cursor.execute(sql)
   row = cursor.fetchall()
-
+  connection.close()
   return row
 
 
@@ -63,13 +68,16 @@ def v_subject_popularity():
   GROUP BY subjects.subject_id, subjects.subject_name 
   ORDER BY total_books DESC;
   """
-  cursor =load_db()
+  db = load_db()
+  cursor = db[0]
+  connection = db[1]
 
   cursor.execute(sql)
 
   sql = "SELECT * FROM v_subject_popularity;"
   cursor.execute(sql)
   row= cursor.fetchall()
+  connection.close()
   return row
 
 def get_or_create_id(cursor, table, id_column, unique_column, value):
@@ -160,7 +168,7 @@ def build():
                 )
 
         connection.commit()
-
+    connection.close()
     print("build", len(clean_json))
 
 
