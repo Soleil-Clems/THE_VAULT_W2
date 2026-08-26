@@ -2,3 +2,4 @@
 .env
 refinery.db
 .vscode
+__pycache__
