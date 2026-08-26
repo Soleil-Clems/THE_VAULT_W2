@@ -189,7 +189,28 @@ def explain(option3):
 
 
 def stats():
-  print("stats")
+  cursor = load_db()
+  sql_authors = "SELECT count(*) FROM authors"
+  sql_books = "SELECT count(*) FROM books"
+  sql_reviews = "SELECT count(*) FROM reviews WHERE reviewer NOT NULL"
+  sql_subjects = "SELECT count(*) FROM subjects"
+
+  cursor.execute(sql_authors)
+  stat_authors = cursor.fetchone()[0]
+  cursor.execute(sql_books)
+  stat_books = cursor.fetchone()[0]
+  cursor.execute(sql_reviews)
+  stat_reviews = cursor.fetchone()[0]
+  cursor.execute(sql_subjects)
+  stat_subjects = cursor.fetchone()[0]
+
+  stat = f"""
+  authors: {stat_authors},
+  books: {stat_books},
+  reviews: {stat_reviews},
+  subjects: {stat_subjects}
+  """
+  return stat
 
 
 
@@ -210,15 +231,15 @@ def options(option1, option2="", option3=""):
 
         return print(explain(option3))
       case "stats":
-        stats()
+        print(stats())
       case _:
         logging.error("Option not found")
 
 
 try:
   command = sys.argv[1]
-  command2 = sys.argv[2] or ""
-  command3 = sys.argv[3] or ""
+  command2 =  sys.argv[2] if len(sys.argv) > 2 else ""
+  command3 =  sys.argv[3] if len(sys.argv) > 2 else ""
   
   options(command, command2, command3)
 except  IndexError:
