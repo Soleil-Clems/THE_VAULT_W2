@@ -8,10 +8,14 @@ import sqlite3
 with open("config.yaml") as f:
     config = yaml.safe_load(f)
 
-def v_prolific_authors():
+def load_db():
   with sqlite3.connect(config["db_path"]) as connection:
-          db.create_schema(connection)
-          cursor = connection.cursor()
+    db.create_schema(connection)
+    cursor = connection.cursor()
+  return cursor
+
+def v_prolific_authors():
+  cursor =load_db()
 
   sql =''' 
     CREATE VIEW IF NOT EXISTS profilific_authors AS
@@ -27,8 +31,12 @@ def v_prolific_authors():
   row = cursor.fetchall()
   return row
 
+
 def v_book_full():
+  cursor =load_db()
+  
   sql = '''
+  CREATE VIEW IF NOT EXISTS book_full AS
   SELECT books.book_id, books.title, authors.author_id, authors.name, AVG(rating) AS avg_rating, GROUP_CONCAT(subjects.subject_name,", " ) AS subjects 
   FROM books LEFT JOIN authors ON books.author_id = authors.author_id
   LEFT JOIN reviews ON books.book_id= reviews.book_id 
@@ -36,11 +44,33 @@ def v_book_full():
   LEFT JOIN subjects ON book_subjects.subject_id = subjects.subject_id 
   GROUP BY books.book_id, books.title;
   '''
-  
-  print()
+  cursor.execute(sql)
+
+  sql = "SELECT * FROM book_full;"
+  cursor.execute(sql)
+  row = cursor.fetchall()
+
+  return row
+
 
 def v_subject_popularity():
-  print
+  sql = """
+  CREATE VIEW IF NOT EXISTS subject_popularity AS
+  SELECT subjects.subject_id, subjects.subject_name, COUNT(books.book_id) AS total_books, AVG(reviews.rating) AS average_rating 
+  FROM subjects LEFT JOIN book_subjects ON subjects.subject_id = book_subjects.subject_id 
+  LEFT JOIN books ON book_subjects.book_id = books.book_id 
+  LEFT JOIN reviews ON books.book_id= reviews.book_id 
+  GROUP BY subjects.subject_id, subjects.subject_name 
+  ORDER BY total_books DESC;
+  """
+  cursor =load_db()
+
+  cursor.execute(sql)
+
+  sql = "SELECT * FROM subject_popularity;"
+  cursor.execute(sql)
+  row= cursor.fetchall()
+  return row
 
 def get_or_create_id(cursor, table, id_column, unique_column, value):
     sql = f"SELECT {id_column} FROM {table} WHERE {unique_column} = ?"
@@ -134,8 +164,18 @@ def build():
     print("build", len(clean_json))
 
 
-def query():
-  v_prolific_authors()
+def query(option3=""):
+        
+  match option3:
+    case "v_prolific_authors":
+      return v_prolific_authors()
+    case "v_book_full":
+      return v_book_full()
+    case "v_subject_popularity":
+      return v_subject_popularity()
+    case _:
+      raise ValueError("The option", option3, "does not exist")
+  
 
 def explain():
   print("explain")
@@ -152,18 +192,9 @@ def options(option1, option2="", option3=""):
         build()
       case "query":
         if not option2 == "--view":
-          raise ValueError("The option", option2, "does not exist with", option1)
-          
-        match option3:
-          case "v_prolific_authors":
-            v_prolific_authors()
-          case "v_book_full":
-            v_book_full()
-          case "v_subject_popularity":
-            v_subject_popularity()
-          case _:
-              raise ValueError("The option", option3, "does not exist")
-        return option3
+            raise ValueError("The option", option2, "does not exist with", option1)
+              
+        print(query(option3))
       case "explain":
         if not option2 == "--sql":
           raise ValueError("The option", option2, "does not exist with", option1)
