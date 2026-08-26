@@ -18,7 +18,7 @@ def v_prolific_authors():
   cursor =load_db()
 
   sql =''' 
-    CREATE VIEW IF NOT EXISTS profilific_authors AS
+    CREATE VIEW IF NOT EXISTS v_profilific_authors AS
     SELECT authors.author_id, authors.name, COUNT(*) AS total_books 
     FROM authors
     LEFT JOIN books ON authors.author_id = books.author_id
@@ -27,7 +27,7 @@ def v_prolific_authors():
   '''
   cursor.execute(sql)
 
-  cursor.execute("SELECT * FROM profilific_authors;")
+  cursor.execute("SELECT * FROM v_profilific_authors;")
   row = cursor.fetchall()
   return row
 
@@ -36,7 +36,7 @@ def v_book_full():
   cursor =load_db()
   
   sql = '''
-  CREATE VIEW IF NOT EXISTS book_full AS
+  CREATE VIEW IF NOT EXISTS v_book_full AS
   SELECT books.book_id, books.title, authors.author_id, authors.name, AVG(rating) AS avg_rating, GROUP_CONCAT(subjects.subject_name,", " ) AS subjects 
   FROM books LEFT JOIN authors ON books.author_id = authors.author_id
   LEFT JOIN reviews ON books.book_id= reviews.book_id 
@@ -46,7 +46,7 @@ def v_book_full():
   '''
   cursor.execute(sql)
 
-  sql = "SELECT * FROM book_full;"
+  sql = "SELECT * FROM v_book_full;"
   cursor.execute(sql)
   row = cursor.fetchall()
 
@@ -55,7 +55,7 @@ def v_book_full():
 
 def v_subject_popularity():
   sql = """
-  CREATE VIEW IF NOT EXISTS subject_popularity AS
+  CREATE VIEW IF NOT EXISTS v_subject_popularity AS
   SELECT subjects.subject_id, subjects.subject_name, COUNT(books.book_id) AS total_books, AVG(reviews.rating) AS average_rating 
   FROM subjects LEFT JOIN book_subjects ON subjects.subject_id = book_subjects.subject_id 
   LEFT JOIN books ON book_subjects.book_id = books.book_id 
@@ -67,7 +67,7 @@ def v_subject_popularity():
 
   cursor.execute(sql)
 
-  sql = "SELECT * FROM subject_popularity;"
+  sql = "SELECT * FROM v_subject_popularity;"
   cursor.execute(sql)
   row= cursor.fetchall()
   return row
@@ -125,20 +125,20 @@ def build():
                 data["download_count"]
             ))
 
+            if data["reviewer"]:
+              sql_reviews = """
+                  INSERT OR REPLACE INTO reviews
+                  (book_id, rating, date_added, reviewer, recommend)
+                  VALUES (?, ?, ?, ?, ?)
+              """
 
-            sql_reviews = """
-                INSERT OR REPLACE INTO reviews
-                (book_id, rating, date_added, reviewer, recommend)
-                VALUES (?, ?, ?, ?, ?)
-            """
-
-            cursor.execute(sql_reviews, (
-                data["book_id"],
-                data["my_rating"],
-                data["date_added"],
-                data["reviewer"],
-                data["recommend"]
-            ))
+              cursor.execute(sql_reviews, (
+                  data["book_id"],
+                  data["my_rating"],
+                  data["date_added"],
+                  data["reviewer"],
+                  data["recommend"]
+              ))
 
             # Subjects
             for subject in data["subjects"]:
@@ -192,7 +192,7 @@ def stats():
   cursor = load_db()
   sql_authors = "SELECT count(*) FROM authors"
   sql_books = "SELECT count(*) FROM books"
-  sql_reviews = "SELECT count(*) FROM reviews WHERE reviewer NOT NULL"
+  sql_reviews = "SELECT count(*) FROM reviews "
   sql_subjects = "SELECT count(*) FROM subjects"
 
   cursor.execute(sql_authors)
