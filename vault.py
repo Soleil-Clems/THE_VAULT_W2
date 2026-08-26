@@ -186,18 +186,23 @@ def query(option3=""):
   
 
 def explain(option3):
-  cursor = load_db()
+  db = load_db()
+  cursor = db[0]
+  connection = db[1]
   sql = f"""
     EXPLAIN QUERY PLAN {option3}
   """
   cursor.execute(sql)
   row = cursor.fetchall()
+  connection.close()
   return row
 
 
 
 def stats():
-  cursor = load_db()
+  db = load_db()
+  cursor = db[0]
+  connection = db[1]
   sql_authors = "SELECT count(*) FROM authors"
   sql_books = "SELECT count(*) FROM books"
   sql_reviews = "SELECT count(*) FROM reviews "
@@ -218,6 +223,7 @@ def stats():
   reviews: {stat_reviews},
   subjects: {stat_subjects}
   """
+  connection.close()
   return stat
 
 
