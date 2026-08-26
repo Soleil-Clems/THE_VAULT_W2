@@ -14,7 +14,7 @@ def load_db():
     cursor = connection.cursor()
   return cursor, connection
 
-def v_prolific_authors():
+def v_profilitic_authors():
   db = load_db()
   cursor = db[0]
   connection = db[1]
@@ -175,8 +175,8 @@ def build():
 def query(option3=""):
         
   match option3:
-    case "v_prolific_authors":
-      return v_prolific_authors()
+    case "v_profilitic_authors":
+      return v_profilitic_authors()
     case "v_book_full":
       return v_book_full()
     case "v_subject_popularity":
